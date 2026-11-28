@@ -68,6 +68,46 @@ public partial class ClientForm : Form
         txtMessage.Clear();
     }
 
+    /// <summary>
+    /// Mesaj geçmişini .txt dosyasına kaydeder (isteğe bağlı geliştirme).
+    /// Bağlantı kesik olsa bile o ana kadarki geçmiş kaydedilebilir.
+    /// </summary>
+    private void btnSaveHistory_Click(object sender, EventArgs e)
+    {
+        if (messagesBox.TextLength == 0)
+        {
+            MessageBox.Show(this, "Kaydedilecek mesaj geçmişi bulunmuyor.", "Bilgi",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        using var dialog = new SaveFileDialog
+        {
+            Filter = "Metin dosyası (*.txt)|*.txt",
+            FileName = $"sohbet_{_username}_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            File.WriteAllText(dialog.FileName,
+                $"YMH219 Chat - {_username} ({_host}:{_port}){Environment.NewLine}" +
+                $"Kaydedilme: {DateTime.Now:yyyy-MM-dd HH:mm:ss}{Environment.NewLine}" +
+                new string('-', 50) + Environment.NewLine +
+                messagesBox.Text);
+            MessageBox.Show(this, "Mesaj geçmişi kaydedildi.", "Başarılı",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Dosya kaydedilemedi:\n{ex.Message}", "Hata",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
     // --- ChatClient olayları ---
 
     private void OnMessageReceived(string line) => Ui(() =>

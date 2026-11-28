@@ -10,6 +10,7 @@ partial class ClientForm
     private System.Windows.Forms.RichTextBox messagesBox;
     private System.Windows.Forms.TextBox txtMessage;
     private System.Windows.Forms.Button btnSend;
+    private System.Windows.Forms.Button btnSaveHistory;
 
     protected override void Dispose(bool disposing)
     {
@@ -28,6 +29,7 @@ partial class ClientForm
         this.messagesBox = new System.Windows.Forms.RichTextBox();
         this.txtMessage = new System.Windows.Forms.TextBox();
         this.btnSend = new System.Windows.Forms.Button();
+        this.btnSaveHistory = new System.Windows.Forms.Button();
         this.SuspendLayout();
         //
         // lblStatus
@@ -93,12 +95,23 @@ partial class ClientForm
         this.btnSend.UseVisualStyleBackColor = true;
         this.btnSend.Click += new System.EventHandler(this.btnSend_Click);
         //
+        // btnSaveHistory
+        //
+        this.btnSaveHistory.Location = new System.Drawing.Point(408, 46);
+        this.btnSaveHistory.Name = "btnSaveHistory";
+        this.btnSaveHistory.Size = new System.Drawing.Size(140, 30);
+        this.btnSaveHistory.TabIndex = 6;
+        this.btnSaveHistory.Text = "Geçmişi Kaydet (.txt)";
+        this.btnSaveHistory.UseVisualStyleBackColor = true;
+        this.btnSaveHistory.Click += new System.EventHandler(this.btnSaveHistory_Click);
+        //
         // ClientForm
         //
         this.AcceptButton = this.btnSend;
         this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         this.ClientSize = new System.Drawing.Size(560, 452);
+        this.Controls.Add(this.btnSaveHistory);
         this.Controls.Add(this.btnSend);
         this.Controls.Add(this.txtMessage);
         this.Controls.Add(this.messagesBox);
