@@ -5,8 +5,8 @@ namespace YMH219_ChatApp;
 
 /// <summary>
 /// Basit bir TCP sohbet sunucusu. Birden fazla istemciyi kabul eder,
-/// gelen mesajları tüm istemcilere yayınlar (broadcast).
-/// Arayüzle olay (event) üzerinden haberleşir.
+/// gelen mesajları tüm istemcilere yayınlar (broadcast) ve bağlı istemci
+/// listesini yönetir. Arayüzle olay (event) üzerinden haberleşir.
 /// </summary>
 public sealed class ChatServer
 {
@@ -19,6 +19,20 @@ public sealed class ChatServer
 
     /// <summary>Sunucu günlüğüne (log) yazılacak bilgi mesajları.</summary>
     public event Action<string>? Log;
+
+    /// <summary>Bağlı istemci listesi değiştiğinde tetiklenir.</summary>
+    public event Action? ClientsChanged;
+
+    /// <summary>Bağlı istemcilerin kullanıcı adı + uç nokta bilgisini verir.</summary>
+    public IReadOnlyList<string> GetClientInfos()
+    {
+        lock (_clientsLock)
+        {
+            return _clients
+                .Select(c => $"{c.Username}  [{c.RemoteEndPoint}]  ({c.ConnectedAt:HH:mm:ss})")
+                .ToList();
+        }
+    }
 
     /// <summary>Sunucuyu belirtilen portta dinlemeye başlatır.</summary>
     public void Start(int port)
@@ -52,6 +66,7 @@ public sealed class ChatServer
             _clients.Clear();
         }
 
+        ClientsChanged?.Invoke();
         Log?.Invoke("Sunucu durduruldu.");
     }
 
@@ -95,6 +110,7 @@ public sealed class ChatServer
             {
                 _clients.Add(conn);
             }
+            ClientsChanged?.Invoke();
             Log?.Invoke($"{conn.Username} bağlandı ({conn.RemoteEndPoint}).");
             Broadcast(Format("Sistem", $"{conn.Username} sohbete katıldı."));
 
@@ -120,6 +136,7 @@ public sealed class ChatServer
                 _clients.Remove(conn);
             }
             conn.Dispose();
+            ClientsChanged?.Invoke();
             Log?.Invoke($"{conn.Username} ayrıldı.");
             Broadcast(Format("Sistem", $"{conn.Username} sohbetten ayrıldı."));
         }
