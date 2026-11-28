@@ -15,6 +15,9 @@ public sealed class ChatServer
     private readonly List<ClientConnection> _clients = new();
     private readonly object _clientsLock = new();
 
+    /// <summary>Özel mesaj komutu: <c>/pm kullanıcı mesaj</c></summary>
+    public const string PrivateMessageCommand = "/pm ";
+
     public bool IsRunning { get; private set; }
 
     /// <summary>Sunucu günlüğüne (log) yazılacak bilgi mesajları.</summary>
@@ -114,11 +117,18 @@ public sealed class ChatServer
             Log?.Invoke($"{conn.Username} bağlandı ({conn.RemoteEndPoint}).");
             Broadcast(Format("Sistem", $"{conn.Username} sohbete katıldı."));
 
-            // Sonraki her satır bir sohbet mesajıdır.
+            // Sonraki her satır bir sohbet mesajı veya "/pm" komutudur.
             string? line;
             while ((line = await conn.Reader.ReadLineAsync(token)) != null)
             {
-                Broadcast(Format(conn.Username, line));
+                if (line.StartsWith(PrivateMessageCommand, StringComparison.OrdinalIgnoreCase))
+                {
+                    SendPrivateMessage(conn, line);
+                }
+                else
+                {
+                    Broadcast(Format(conn.Username, line));
+                }
             }
         }
         catch (OperationCanceledException)
@@ -161,6 +171,54 @@ public sealed class ChatServer
             {
                 // Yazılamayan istemci okuma döngüsünde zaten temizlenecek.
             }
+        }
+    }
+
+    /// <summary>
+    /// "/pm kullanıcı mesaj" komutunu işler. Mesaj yalnızca hedef kullanıcıya ve
+    /// gönderene iletilir (isteğe bağlı geliştirme: özel mesaj).
+    /// </summary>
+    private void SendPrivateMessage(ClientConnection sender, string line)
+    {
+        string[] parts = line.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 3)
+        {
+            TrySend(sender, Format("Sistem", "Kullanım: /pm <kullanıcı> <mesaj>"));
+            return;
+        }
+
+        string targetName = parts[1];
+        ClientConnection? target;
+        lock (_clientsLock)
+        {
+            target = _clients.FirstOrDefault(c =>
+                string.Equals(c.Username, targetName, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (target is null)
+        {
+            TrySend(sender, Format("Sistem", $"'{targetName}' adlı kullanıcı bulunamadı."));
+            return;
+        }
+
+        string text = Format($"{sender.Username} → {target.Username} (özel)", parts[2]);
+        TrySend(target, text);
+        if (!ReferenceEquals(target, sender))
+        {
+            TrySend(sender, text); // gönderen de kendi özel mesajını görsün
+        }
+        Log?.Invoke($"Özel mesaj: {sender.Username} → {target.Username}");
+    }
+
+    private static void TrySend(ClientConnection connection, string line)
+    {
+        try
+        {
+            connection.Send(line);
+        }
+        catch
+        {
+            // Yazılamayan istemci okuma döngüsünde zaten temizlenecek.
         }
     }
 

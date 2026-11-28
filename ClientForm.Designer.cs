@@ -78,6 +78,7 @@ partial class ClientForm
         this.txtMessage.Enabled = false;
         this.txtMessage.Location = new System.Drawing.Point(12, 416);
         this.txtMessage.Name = "txtMessage";
+        this.txtMessage.PlaceholderText = "Mesaj yazın · Özel mesaj: /pm kullanıcı mesaj";
         this.txtMessage.Size = new System.Drawing.Size(440, 23);
         this.txtMessage.TabIndex = 4;
         //
