@@ -1,0 +1,153 @@
+using System.Net;
+using System.Net.Sockets;
+
+namespace YMH219_ChatApp;
+
+/// <summary>
+/// Basit bir TCP sohbet sunucusu. Birden fazla istemciyi kabul eder,
+/// gelen mesajları tüm istemcilere yayınlar (broadcast).
+/// Arayüzle olay (event) üzerinden haberleşir.
+/// </summary>
+public sealed class ChatServer
+{
+    private TcpListener? _listener;
+    private CancellationTokenSource? _cts;
+    private readonly List<ClientConnection> _clients = new();
+    private readonly object _clientsLock = new();
+
+    public bool IsRunning { get; private set; }
+
+    /// <summary>Sunucu günlüğüne (log) yazılacak bilgi mesajları.</summary>
+    public event Action<string>? Log;
+
+    /// <summary>Sunucuyu belirtilen portta dinlemeye başlatır.</summary>
+    public void Start(int port)
+    {
+        _listener = new TcpListener(IPAddress.Any, port);
+        _listener.Start();
+        IsRunning = true;
+        _cts = new CancellationTokenSource();
+        Log?.Invoke($"Sunucu başlatıldı. {port} portunda dinlemede.");
+        _ = AcceptLoopAsync(_cts.Token);
+    }
+
+    /// <summary>Sunucuyu durdurur ve tüm bağlantıları kapatır.</summary>
+    public void Stop()
+    {
+        if (!IsRunning)
+        {
+            return;
+        }
+
+        IsRunning = false;
+        _cts?.Cancel();
+        try { _listener?.Stop(); } catch { /* yoksay */ }
+
+        lock (_clientsLock)
+        {
+            foreach (ClientConnection c in _clients)
+            {
+                c.Dispose();
+            }
+            _clients.Clear();
+        }
+
+        Log?.Invoke("Sunucu durduruldu.");
+    }
+
+    private async Task AcceptLoopAsync(CancellationToken token)
+    {
+        while (!token.IsCancellationRequested)
+        {
+            TcpClient tcp;
+            try
+            {
+                tcp = await _listener!.AcceptTcpClientAsync(token);
+            }
+            catch (OperationCanceledException)
+            {
+                break; // Stop çağrıldı.
+            }
+            catch (Exception)
+            {
+                break; // Dinleyici kapandı.
+            }
+
+            _ = HandleClientAsync(tcp, token);
+        }
+    }
+
+    private async Task HandleClientAsync(TcpClient tcp, CancellationToken token)
+    {
+        var conn = new ClientConnection(tcp);
+        try
+        {
+            // İlk satır kullanıcı adıdır.
+            string? username = await conn.Reader.ReadLineAsync(token);
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                conn.Dispose();
+                return;
+            }
+
+            conn.Username = username.Trim();
+            lock (_clientsLock)
+            {
+                _clients.Add(conn);
+            }
+            Log?.Invoke($"{conn.Username} bağlandı ({conn.RemoteEndPoint}).");
+            Broadcast(Format("Sistem", $"{conn.Username} sohbete katıldı."));
+
+            // Sonraki her satır bir sohbet mesajıdır.
+            string? line;
+            while ((line = await conn.Reader.ReadLineAsync(token)) != null)
+            {
+                Broadcast(Format(conn.Username, line));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Sunucu durduruluyor.
+        }
+        catch (Exception ex)
+        {
+            Log?.Invoke($"İstemci bağlantı hatası ({conn.Username}): {ex.Message}");
+        }
+        finally
+        {
+            lock (_clientsLock)
+            {
+                _clients.Remove(conn);
+            }
+            conn.Dispose();
+            Log?.Invoke($"{conn.Username} ayrıldı.");
+            Broadcast(Format("Sistem", $"{conn.Username} sohbetten ayrıldı."));
+        }
+    }
+
+    /// <summary>Bir satırı bağlı tüm istemcilere gönderir.</summary>
+    public void Broadcast(string line)
+    {
+        List<ClientConnection> snapshot;
+        lock (_clientsLock)
+        {
+            snapshot = _clients.ToList();
+        }
+
+        foreach (ClientConnection c in snapshot)
+        {
+            try
+            {
+                c.Send(line);
+            }
+            catch
+            {
+                // Yazılamayan istemci okuma döngüsünde zaten temizlenecek.
+            }
+        }
+    }
+
+    /// <summary>Mesajları zaman damgasıyla standart biçime getirir.</summary>
+    public static string Format(string sender, string text) =>
+        $"[{DateTime.Now:HH:mm:ss}] {sender}: {text}";
+}
