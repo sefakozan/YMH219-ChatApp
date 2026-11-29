@@ -1,6 +1,6 @@
 # YMH219 · İstemci-Sunucu Chat Uygulaması
 
-Nesne Tabanlı Programlama (YMH 219) dersi ek uygulama ödevi (5. Ödev) kapsamında
+Nesne Tabanlı Programlama (YMH 219) dersi ek uygulama ödevi (3. Ödev) kapsamında
 geliştirilmiş, TCP/IP tabanlı bir istemci-sunucu sohbet uygulamasıdır. Tek bir
 uygulama hem **sunucu** hem de **istemci** olarak çalışabilir; sunucu birden fazla
 istemciyi kabul edip gelen mesajları tüm katılımcılara yayınlar.
