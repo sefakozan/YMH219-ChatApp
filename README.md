@@ -1,11 +1,13 @@
-# YMH219 · İstemci-Sunucu Chat Uygulaması
+# ChatApp — TCP İstemci-Sunucu Sohbet Uygulaması
+
+**YMH219 Nesne Tabanlı Programlama  ·  3. Ödev  ·  C# / .NET 8  ·  Windows Forms**
 
 Nesne Tabanlı Programlama (YMH 219) dersi ek uygulama ödevi (3. Ödev) kapsamında
 geliştirilmiş, TCP/IP tabanlı bir istemci-sunucu sohbet uygulamasıdır. Tek bir
 uygulama hem **sunucu** hem de **istemci** olarak çalışabilir; sunucu birden fazla
 istemciyi kabul edip gelen mesajları tüm katılımcılara yayınlar.
 
-## Kullanılan Teknoloji / NuGet Paketleri
+## Kullanılan Teknolojiler ve NuGet Paketleri
 
 - C# / .NET 8 (`net8.0-windows`)
 - Windows Forms
@@ -14,7 +16,7 @@ istemciyi kabul edip gelen mesajları tüm katılımcılara yayınlar.
 - Asenkron işlemler (`async` / `await`)
 - Ek NuGet paketi kullanılmamıştır.
 
-## Kurulum ve Çalıştırma Adımları
+## Kurulum ve Çalıştırma
 
 1. `YMH219-ChatApp.csproj` dosyasını Visual Studio 2022 ile açın (.NET 8 SDK gerekir).
 2. `F5` ile çalıştırın. Açılan başlangıç ekranında port (varsayılan **5000**),
@@ -31,7 +33,7 @@ istemciyi kabul edip gelen mesajları tüm katılımcılara yayınlar.
 dotnet run --project YMH219-ChatApp.csproj
 ```
 
-## Uygulamanın Temel Özellikleri
+## Temel Özellikler
 
 - Aynı bilgisayarda veya yerel ağda çalışabilen bir **sunucu** ve en az bir
   **istemci** bulunur. Birden fazla istemci aynı anda sohbete katılabilir.
@@ -43,7 +45,7 @@ dotnet run --project YMH219-ChatApp.csproj
 - Sunucu tarafında bağlanan istemcilerin kullanıcı adı, uç noktası ve bağlanma
   zamanı listelenir.
 
-### İsteğe Bağlı Geliştirmeler (eklendi)
+### İsteğe Bağlı Geliştirmeler
 
 - Birden fazla istemci aynı odaya katılabilir (çoklu yayın / broadcast).
 - Sunucu da sohbete mesaj gönderebilir.
@@ -53,7 +55,7 @@ dotnet run --project YMH219-ChatApp.csproj
 - **Mesaj geçmişinin kaydedilmesi:** İstemci penceresindeki "Geçmişi Kaydet (.txt)"
   butonu ile sohbet geçmişi bir metin dosyasına yazılır.
 
-## Sınıf / Mimari Tasarımı
+## Sınıf ve Mimari Tasarımı
 
 | Tür | Sorumluluk |
 |-----|------------|
@@ -73,7 +75,7 @@ dotnet run --project YMH219-ChatApp.csproj
 |---|---|
 | ![Sunucu penceresi](screenshots/sunucu.png) | ![İstemci penceresi](screenshots/istemci.png) |
 
-## Bilinen Sınırlamalar / Geliştirme Notları
+## Bilinen Sınırlamalar ve Geliştirme Notları
 
 - Mesajlar şifrelenmeden düz metin olarak iletilir (ders kapsamı gereği).
 - Özel mesaj komutunda kullanıcı adı tek kelime olmalıdır (boşluk içeren adlar
